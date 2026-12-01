@@ -1,35 +1,37 @@
 {% extends "base.html" %}
+{% load agro %}
 {% block title %}{{ rec.titulo }} — Recomendación{% endblock %}
 {% block contenido %}
-<a href="{% url 'recomendacion_listado' %}" class="btn btn-sm btn-link">← Volver</a>
-<h1 class="h3 mt-2">{{ rec.titulo }}</h1>
+<header class="cabeza-pagina">
+    <nav class="miga" aria-label="Ruta"><a href="{% url 'recomendacion_listado' %}">Recomendaciones</a> / #{{ rec.pk }}</nav>
+    <h1>{{ rec.titulo }}</h1>
+    <div class="acciones">
+        <span class="prioridad prioridad--{{ rec.prioridad }}"><i></i><i></i><i></i> Prioridad {{ rec.get_prioridad_display|lower }}</span>
+        <span class="estado {% if rec.estado == 'revisada' %}estado--hecho{% elif rec.estado == 'pendiente' %}estado--pendiente{% else %}estado--descartada{% endif %}">{{ rec.get_estado_display }}</span>
+    </div>
+</header>
 
-<p>
-    <span class="badge bg-primary">{{ rec.get_prioridad_display }}</span>
-    {% if rec.estado == "pendiente" %}<span class="badge bg-secondary">Pendiente</span>
-    {% elif rec.estado == "revisada" %}<span class="badge bg-success">Revisada</span>
-    {% else %}<span class="badge bg-dark">Descartada</span>{% endif %}
-</p>
-
-<p class="text-muted small">
-    Creada por {{ rec.creada_por|default:"sistema" }} el {{ rec.creada_en|date:"d/m/Y H:i" }}.
-    Última actualización: {{ rec.actualizada_en|date:"d/m/Y H:i" }}.
-</p>
-
-<blockquote class="border-start ps-3">{{ rec.descripcion|linebreaks }}</blockquote>
-
-{% if rec.alerta_relacionada %}
-<p><strong>Alerta vinculada:</strong>
-    <a href="{% url 'alerta_detalle' rec.alerta_relacionada.pk %}">
-        {{ rec.alerta_relacionada.tipo }} @ {{ rec.alerta_relacionada.fecha_hora|date:"d/m/Y H:i" }}
-    </a>
-</p>
-{% endif %}
-
-{% if user.is_authenticated %}
-<div class="mt-3">
-    <a class="btn btn-outline-secondary" href="{% url 'recomendacion_editar' rec.pk %}">Editar</a>
-    <a class="btn btn-outline-danger" href="{% url 'recomendacion_eliminar' rec.pk %}">Eliminar</a>
+<div class="ficha">
+    <div>
+        <blockquote class="cita">{{ rec.descripcion|linebreaks }}</blockquote>
+        {% if user.is_authenticated %}
+        <div class="acciones" style="margin-top: var(--e-6)">
+            <a class="boton" href="{% url 'recomendacion_editar' rec.pk %}">Editar</a>
+            <a class="boton boton--texto" href="{% url 'recomendacion_eliminar' rec.pk %}">Eliminar</a>
+        </div>
+        {% endif %}
+    </div>
+    <aside class="panel">
+        <dl class="ficha__datos">
+            <dt>Autor</dt><dd>{{ rec.creada_por|default:"Sistema" }}</dd>
+            <dt>Creada</dt><dd>{{ rec.creada_en|date:"j M Y, H:i" }}</dd>
+            <dt>Actualizada</dt><dd>{{ rec.actualizada_en|date:"j M Y, H:i" }}</dd>
+            {% if rec.alerta_relacionada %}
+            <dt>Alerta</dt>
+            <dd><a href="{% url 'alerta_detalle' rec.alerta_relacionada.pk %}">{{ rec.alerta_relacionada.tipo|legible }}</a><br>
+                <span class="texto-suave texto-pequeno">{{ rec.alerta_relacionada.fecha_hora|date:"d/m/Y H:i" }}</span></dd>
+            {% endif %}
+        </dl>
+    </aside>
 </div>
-{% endif %}
 {% endblock %}

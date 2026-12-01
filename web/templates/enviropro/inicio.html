@@ -1,45 +1,133 @@
 {% extends "base.html" %}
-{% block title %}Inicio — AgroDataLab EnviroPro{% endblock %}
+{% load agro %}
+{% block title %}AgroDataLab EnviroPro — el suelo de la finca, día a día{% endblock %}
+{% block main_class %}principal--sin-margen{% endblock %}
 {% block contenido %}
-<section class="text-center py-5">
-    <h1 class="display-5 fw-bold text-success">AgroDataLab EnviroPro</h1>
-    <p class="lead">
-        Analítica de datos y aplicación web para el proyecto educativo
-        <em>Horizonte Verde Digital</em>.
-    </p>
-    <p>
-        Transformamos datos reales de sensores agrícolas EnviroPro en información útil
-        para analizar el estado del suelo, detectar situaciones de riesgo relativo,
-        generar alertas y visualizar resultados.
-    </p>
-    <a class="btn btn-success btn-lg me-2" href="{% url 'dashboard' %}">Ver dashboard</a>
-    <a class="btn btn-outline-success btn-lg" href="{% url 'acerca' %}">Acerca del proyecto</a>
+<section class="portada" aria-labelledby="titular">
+    <div class="portada__titular">
+        <h1 id="titular">{% if n_dias %}<span class="num">{{ n_dias }}</span> días de suelo en una sola imagen.{% else %}El suelo de la finca, día a día.{% endif %}</h1>
+        <div class="portada__intro">
+            <p>Cada franja vertical es un día medido por el nodo EnviroPro. Su color es la humedad media de sus ocho sensores. Pasa el cursor o el dedo por encima para leer cualquier fecha.</p>
+            <div class="acciones">
+                <a class="boton" href="{% url 'dashboard' %}">Abrir el panel</a>
+                <a class="boton boton--borde" href="{% url 'alertas_listado' %}">Ver alertas</a>
+            </div>
+        </div>
+    </div>
+
+    {% if n_dias %}
+    <figure class="tapiz" data-tapiz data-fuente="serie-diaria">
+        <div class="tapiz__barra">
+            <div class="lectura" aria-live="polite">
+                <div class="lectura__fecha"><span data-l-dia>Última lectura</span><strong data-l-fecha>–</strong></div>
+                <div class="lectura__dato"><span>Humedad media</span><strong><span data-l-h>–</span><small>%</small></strong></div>
+                <div class="lectura__dato"><span>Temperatura</span><strong><span data-l-t>–</span><small>°C</small></strong></div>
+                <div class="lectura__alerta" data-l-a></div>
+            </div>
+            <div class="selector" role="group" aria-label="Variable que colorea el tapiz">
+                <span class="selector__pastilla" aria-hidden="true"></span>
+                <button type="button" data-modo="h" aria-pressed="true">Humedad</button>
+                <button type="button" data-modo="t" aria-pressed="false">Temperatura</button>
+            </div>
+        </div>
+
+        <div class="tapiz__lienzo" tabindex="0" role="img" aria-label="Humedad media diaria del suelo, una franja por día. Usa las flechas para recorrer las fechas.">
+            <canvas></canvas>
+            <div class="tapiz__cursor" aria-hidden="true"></div>
+        </div>
+        <div class="tapiz__marcas" aria-hidden="true"><canvas></canvas></div>
+        <div class="tapiz__ejes" aria-hidden="true"></div>
+
+        <figcaption class="tapiz__pie">
+            <span class="leyenda">
+                <span data-ley-min>0 % seco</span>
+                <span class="leyenda__barra" aria-hidden="true"></span>
+                <span data-ley-max>45 % húmedo</span>
+            </span>
+            <span class="leyenda__claves">
+                <span><i style="background: var(--critico)"></i>Días con alerta crítica</span>
+                <span><i style="background: var(--ocre)"></i>Días con aviso</span>
+            </span>
+        </figcaption>
+    </figure>
+    {{ serie|json_script:"serie-diaria" }}
+    {% else %}
+    <div class="nota-alcance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+        <p>Todavía no hay lecturas en la base de datos. Ejecuta <code>python manage.py poblar_bbdd</code> o sube un CSV desde <a href="{% url 'importacion' %}">Importar</a>.</p>
+    </div>
+    {% endif %}
 </section>
 
-<section class="row mt-4 g-3">
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">📊 Análisis de datos</h5>
-                <p>Limpieza, EDA y modelo predictivo en Python (Pandas + Scikit-learn).</p>
-            </div>
-        </div>
+<section class="bloque" aria-labelledby="explorar">
+    <div class="bloque__cabeza">
+        <h2 id="explorar">Explorar los datos</h2>
+        {% if kpis.periodo_inicio %}<p>Del {{ kpis.periodo_inicio|date:"j \d\e F \d\e Y" }} al {{ kpis.periodo_fin|date:"j \d\e F \d\e Y" }}</p>{% endif %}
     </div>
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">🚨 Alertas inteligentes</h5>
-                <p>Nueve tipos de alertas con recomendaciones prudentes asociadas.</p>
-            </div>
-        </div>
+    <ul class="indice">
+        <li>
+            <a href="{% url 'humedad' %}" style="--color: var(--h4)">
+                <span class="indice__nombre">Humedad</span>
+                <span class="indice__desc">Humedad media, mínima y máxima del suelo, con notas sobre lecturas concretas.</span>
+                <span class="indice__dato">{{ kpis.humedad_media_global|floatformat:1|default:"–" }} %<small>media del periodo</small></span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'temperatura' %}" style="--color: #d98a3a">
+                <span class="indice__nombre">Temperatura</span>
+                <span class="indice__desc">Temperatura del suelo y su rango diario a lo largo de las estaciones.</span>
+                <span class="indice__dato">{{ kpis.temp_media_global|floatformat:1|default:"–" }} °C<small>media del periodo</small></span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'energia' %}" style="--color: var(--h1)">
+                <span class="indice__nombre">Energía</span>
+                <span class="indice__desc">Batería y panel solar del nodo: si el sensor deja de medir, suele empezar aquí.</span>
+                <span class="indice__dato">{{ kpis.bateria_media_v|floatformat:2|default:"–" }} V<small>batería media</small></span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'alertas_listado' %}" style="--color: var(--critico)">
+                <span class="indice__nombre">Alertas</span>
+                <span class="indice__desc">Sequedad, fallos de energía, sensores bloqueados y cambios bruscos detectados en los datos.</span>
+                <span class="indice__dato">{{ n_alertas|miles }}<small>{{ n_pendientes|miles }} sin revisar</small></span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'recomendacion_listado' %}" style="--color: var(--brote)">
+                <span class="indice__nombre">Recomendaciones</span>
+                <span class="indice__desc">Notas del equipo sobre qué revisar en campo, enlazadas a la alerta que las motivó.</span>
+                <span class="indice__dato">{{ n_recomendaciones }}<small>registradas</small></span>
+            </a>
+        </li>
+    </ul>
+</section>
+
+<section class="bloque" aria-labelledby="como">
+    <div class="bloque__cabeza">
+        <h2 id="como">Del sensor a esta página</h2>
     </div>
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">🌍 Aplicación web</h5>
-                <p>Django + Bootstrap. Dashboard, CRUD de recomendaciones y gestión de usuarios.</p>
-            </div>
-        </div>
+    <ol class="proceso">
+        <li>
+            <h3>Medición</h3>
+            <p>El nodo EnviroPro registra humedad y temperatura en ocho sensores, más la tensión de batería y del panel solar.</p>
+        </li>
+        <li>
+            <h3>Limpieza</h3>
+            <p>Python con Pandas corrige formatos, elimina duplicados y consolida las lecturas por hora y por día.</p>
+        </li>
+        <li>
+            <h3>Alertas y modelo</h3>
+            <p>Reglas sobre los datos detectan nueve tipos de alerta y un modelo de Scikit-learn anticipa periodos de sequedad.</p>
+        </li>
+        <li>
+            <h3>Consulta</h3>
+            <p>Esta web en Django muestra los resultados y permite revisar alertas y escribir recomendaciones.</p>
+        </li>
+    </ol>
+    <div class="nota-alcance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+        <p>El sistema no conoce el cultivo, el riego aplicado ni la lluvia local, así que habla de riesgo relativo, no de órdenes. Cada recomendación debe contrastarse con el equipo agrario.</p>
     </div>
 </section>
 {% endblock %}

@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Sesión cerrada — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3">Has cerrado sesión correctamente.</h1>
-<p><a class="btn btn-success" href="{% url 'login' %}">Volver a entrar</a></p>
+<div class="cabeza-pagina" style="padding-block: var(--e-8)">
+    <h1>Has cerrado la sesión.</h1>
+    <p>Puedes seguir consultando los datos sin cuenta.</p>
+    <div class="acciones">
+        <a class="boton" href="{% url 'inicio' %}">Volver al inicio</a>
+        <a class="boton boton--borde" href="{% url 'login' %}">Entrar de nuevo</a>
+    </div>
+</div>
 {% endblock %}

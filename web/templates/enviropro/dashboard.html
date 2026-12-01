@@ -1,103 +1,103 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — AgroDataLab{% endblock %}
+{% load agro %}
+{% block title %}Panel — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Dashboard EnviroPro</h1>
+<header class="cabeza-pagina">
+    <h1>Estado del suelo</h1>
+    {% if kpis.periodo_inicio %}
+    <p>Resumen de {{ kpis.dias }} días de mediciones, del {{ kpis.periodo_inicio|date:"j \d\e F \d\e Y" }} al {{ kpis.periodo_fin|date:"j \d\e F \d\e Y" }}.</p>
+    {% else %}
+    <p>Resumen de las mediciones del nodo EnviroPro.</p>
+    {% endif %}
+</header>
 
-<div class="row g-3">
-    <div class="col-md-3">
-        <div class="card text-bg-success"><div class="card-body">
-            <div class="small">Total de registros</div>
-            <div class="h3 mb-0">{{ kpis.total_registros|default:0 }}</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card"><div class="card-body">
-            <div class="small text-muted">Humedad media global</div>
-            <div class="h3 mb-0">{{ kpis.humedad_media_global|default:"–"|floatformat:1 }}%</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card"><div class="card-body">
-            <div class="small text-muted">Temperatura media</div>
-            <div class="h3 mb-0">{{ kpis.temp_media_global|default:"–"|floatformat:1 }}°C</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card"><div class="card-body">
-            <div class="small text-muted">Batería media</div>
-            <div class="h3 mb-0">{{ kpis.bateria_media_v|default:"–"|floatformat:2 }} V</div>
-        </div></div>
-    </div>
-</div>
-
-<div class="row g-3 mt-1">
-    <div class="col-md-3">
-        <div class="card"><div class="card-body">
-            <div class="small text-muted">Panel solar medio</div>
-            <div class="h4 mb-0">{{ kpis.panel_solar_media_v|default:"–"|floatformat:2 }} V</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-bg-warning"><div class="card-body">
-            <div class="small">Alertas de sequedad</div>
-            <div class="h4 mb-0">{{ kpis.n_alertas_sequedad|default:0 }}</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-bg-danger"><div class="card-body">
-            <div class="small">Alertas energéticas</div>
-            <div class="h4 mb-0">{{ kpis.n_alertas_energeticas|default:0 }}</div>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card"><div class="card-body">
-            <div class="small text-muted">Alertas temp. incoherente</div>
-            <div class="h4 mb-0">{{ kpis.n_alertas_temp_incoherente|default:0 }}</div>
-        </div></div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-8">
-        <h4>Gráficas del análisis</h4>
-        <div class="row g-3">
-        {% for g in graficas %}
-            <div class="col-md-6">
-                <img src="/graficas/{{ g }}" class="img-fluid border rounded" alt="{{ g }}">
-                <p class="small text-muted mt-1">{{ g }}</p>
+<div class="instrumentos">
+    <section class="panel instrumento-principal" aria-label="Humedad y temperatura">
+        <div class="registro-total">
+            <strong>{{ kpis.total_registros|default:0|miles }}</strong>
+            <span>lecturas horarias analizadas</span>
+        </div>
+        {% for r in rangos %}
+        <div class="rango {% if forloop.first %}rango--humedad{% else %}rango--temperatura{% endif %}">
+            <div class="rango__cabeza">
+                <span class="rango__nombre">{{ r.nombre }}, media</span>
+                <span class="rango__valor">{{ r.media|floatformat:1|default:"–" }}<small>{{ r.unidad }}</small></span>
             </div>
-        {% empty %}
-            <p class="text-muted">No hay gráficas todavía. Ejecuta <code>python analisis/main.py</code>.</p>
+            <div class="rango__pista" role="img" aria-label="Media {{ r.media|floatformat:1 }} {{ r.unidad }} dentro de un rango de {{ r.min|floatformat:1 }} a {{ r.max|floatformat:1 }} {{ r.unidad }}">
+                {% if r.pos is not None %}<span class="rango__marca" style="--pos: {{ r.pos|stringformat:'s' }}%"></span>{% endif %}
+            </div>
+            <div class="rango__extremos">
+                <span>Mínimo {{ r.min|floatformat:1|default:"–" }} {{ r.unidad }}</span>
+                <span>Máximo {{ r.max|floatformat:1|default:"–" }} {{ r.unidad }}</span>
+            </div>
+        </div>
         {% endfor %}
+    </section>
+
+    <section class="panel energia-panel" aria-labelledby="t-energia">
+        <h2 id="t-energia">Energía del nodo, media</h2>
+        <div class="voltio">
+            <span class="voltio__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/></svg></span>
+            <div><strong>{{ kpis.bateria_media_v|floatformat:2|default:"–" }} V</strong><span>Batería</span></div>
+        </div>
+        <div class="voltio">
+            <span class="voltio__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h16l-2-9H6z"/><path d="M8.5 9l-1 9M15.5 9l1 9M5 13.5h14M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6L17 7"/></svg></span>
+            <div><strong>{{ kpis.panel_solar_media_v|floatformat:2|default:"–" }} V</strong><span>Panel solar</span></div>
+        </div>
+        <a class="boton boton--borde boton--chico" href="{% url 'energia' %}" style="justify-self: start">Ver evolución de la energía</a>
+    </section>
+</div>
+
+<section class="bloque" aria-labelledby="t-alertas">
+    <div class="bloque__cabeza">
+        <h2 id="t-alertas">Alertas</h2>
+        <p><a href="{% url 'alertas_listado' %}">Ver las {{ n_alertas|miles }} alertas</a></p>
+    </div>
+    <div class="reparto">
+        <div class="reparto__barra" role="img" aria-label="Reparto de alertas por nivel">
+            {% for nv in niveles %}{% if nv.n %}<span class="r-{{ nv.clave }}" style="flex: {{ nv.n }} 0 0" title="{{ nv.nombre }}: {{ nv.n }}"></span>{% endif %}{% endfor %}
+        </div>
+        <div class="reparto__claves">
+            {% for nv in niveles %}
+            <a href="{% url 'alertas_listado' %}?nivel={{ nv.clave }}"><span class="nivel nivel--{{ nv.clave }}">{{ nv.nombre }}</span><strong>{{ nv.n|miles }}</strong></a>
+            {% endfor %}
         </div>
     </div>
-    <div class="col-md-4">
-        <h4>Alertas recientes</h4>
-        <ul class="list-group">
-        {% for a in alertas_recientes %}
-            <li class="list-group-item">
-                <small class="text-muted">{{ a.fecha_hora|date:"d/m/Y H:i" }}</small><br>
-                <strong>[{{ a.get_nivel_display }}]</strong>
-                <a href="{% url 'alerta_detalle' a.pk %}">{{ a.tipo }}</a>
-            </li>
-        {% empty %}
-            <li class="list-group-item text-muted">Sin alertas registradas.</li>
-        {% endfor %}
-        </ul>
-
-        {% if ultima_recomendacion %}
-        <h4 class="mt-3">Última recomendación</h4>
-        <div class="card"><div class="card-body">
-            <h6>{{ ultima_recomendacion.titulo }}</h6>
-            <p class="small mb-1">{{ ultima_recomendacion.descripcion|truncatewords:25 }}</p>
-            <span class="badge bg-secondary">{{ ultima_recomendacion.get_prioridad_display }}</span>
-        </div></div>
-        {% endif %}
-
-        <p class="mt-3">
-            <strong>Primera lectura:</strong> {{ kpis.fecha_primera_lectura|default:"–" }}<br>
-            <strong>Última lectura:</strong> {{ kpis.fecha_ultima_lectura|default:"–" }}
-        </p>
+    <div class="cifras" style="margin-top: var(--e-5)">
+        <div class="cifra cifra--ocre"><strong>{{ kpis.n_alertas_sequedad|default:0 }}</strong><span>Episodios de sequedad relativa</span></div>
+        <div class="cifra cifra--critico"><strong>{{ kpis.n_alertas_energeticas|default:0 }}</strong><span>Alertas de energía</span></div>
+        <div class="cifra"><strong>{{ kpis.n_alertas_temp_incoherente|default:0 }}</strong><span>Temperaturas incoherentes</span></div>
     </div>
-</div>
+</section>
+
+<section class="bloque">
+    <div class="columnas">
+        <div>
+            <div class="bloque__cabeza"><h2>Gráficas del análisis</h2><p>Pulsa una gráfica para ampliarla</p></div>
+            {% include "enviropro/_galeria.html" %}
+        </div>
+        <aside>
+            <div class="bloque__cabeza"><h2>Últimas alertas</h2></div>
+            <ol class="cronologia">
+                {% for a in alertas_recientes %}
+                <li class="{{ a.nivel }}">
+                    <time datetime="{{ a.fecha_hora|date:'c' }}">{{ a.fecha_hora|date:"j M Y, H:i" }}</time>
+                    <a href="{% url 'alerta_detalle' a.pk %}">{{ a.tipo|legible }}</a>
+                    <div><span class="nivel nivel--{{ a.nivel }}">{{ a.get_nivel_display }}</span></div>
+                </li>
+                {% empty %}
+                <li>No hay alertas registradas.</li>
+                {% endfor %}
+            </ol>
+
+            {% if ultima_recomendacion %}
+            <div class="panel recomendacion-destacada">
+                <span class="prioridad prioridad--{{ ultima_recomendacion.prioridad }}"><i></i><i></i><i></i> Prioridad {{ ultima_recomendacion.get_prioridad_display|lower }}</span>
+                <h3><a href="{% url 'recomendacion_detalle' ultima_recomendacion.pk %}">{{ ultima_recomendacion.titulo }}</a></h3>
+                <p>{{ ultima_recomendacion.descripcion|truncatewords:25 }}</p>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</section>
 {% endblock %}

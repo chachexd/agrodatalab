@@ -1,22 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Importar CSV — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Importar datos EnviroPro</h1>
+<header class="cabeza-pagina">
+    <h1>Importar datos</h1>
+    <p>Sube un CSV exportado del sensor EnviroPro. Se ejecuta el mismo proceso de limpieza y detección de alertas que en el análisis.</p>
+</header>
 
-<p>Sube un CSV con el formato original del sensor o el consolidado. La importación
-ejecuta el pipeline completo de limpieza y carga los datos en la base de datos.</p>
-
-<form method="post" enctype="multipart/form-data" class="mt-3">
+<form method="post" enctype="multipart/form-data" class="formulario">
     {% csrf_token %}
-    <div class="mb-3">
-        <label class="form-label">{{ form.archivo.label }}</label>
-        {{ form.archivo }}
-        <small class="form-text text-muted">{{ form.archivo.help_text }}</small>
+    <label class="subida{% if form.archivo.errors %} campo--error{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg>
+        <strong data-subida-nombre>Elige un CSV o arrástralo aquí</strong>
+        <span>{{ form.archivo.help_text }}</span>
+        <input type="file" name="{{ form.archivo.html_name }}" id="{{ form.archivo.id_for_label }}" accept=".csv,text/csv" required>
+    </label>
+    {% for e in form.archivo.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+
+    <div class="campo campo--check">
+        {{ form.reemplazar }}<label for="{{ form.reemplazar.id_for_label }}">{{ form.reemplazar.label }}</label>
     </div>
-    <div class="form-check mb-3">
-        {{ form.reemplazar }}
-        <label class="form-check-label">{{ form.reemplazar.label }}</label>
+
+    <div class="acciones">
+        <button class="boton" type="submit">Importar CSV</button>
     </div>
-    <button class="btn btn-success">Importar</button>
 </form>
 {% endblock %}

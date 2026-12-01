@@ -1,45 +1,63 @@
 {% extends "base.html" %}
 {% block title %}Humedad — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Humedad del suelo</h1>
+<header class="cabeza-pagina">
+    <h1>Humedad del suelo</h1>
+    <p>Media de los ocho sensores en cada lectura, con la banda entre el sensor más seco y el más húmedo.</p>
+</header>
 
-<div class="row g-3 mb-3">
-    {% for g in graficas %}
-    <div class="col-md-4">
-        <img src="/graficas/{{ g }}" class="img-fluid border rounded" alt="{{ g }}">
+<section class="panel grafico" data-grafico data-fuente="serie-humedad"
+         data-config='{"lineas":[{"clave":"humedad_media","nombre":"Media","color":"#1f6f78"}],"banda":["humedad_min","humedad_max"],"unidad":"%","decimales":1,"desdeCero":true,"descripcion":"Humedad del suelo en las últimas lecturas"}'>
+    <div class="grafico__cabeza">
+        <div>
+            <h2>Últimas {{ lecturas|length }} lecturas</h2>
+            <p>Pasa el cursor por la gráfica para ver cada fecha.</p>
+        </div>
+        <div class="grafico__lectura" aria-live="polite"></div>
     </div>
-    {% endfor %}
-</div>
+    <div class="grafico__lienzo"></div>
+</section>
+{{ serie|json_script:"serie-humedad" }}
 
-<h4>Últimas 200 lecturas</h4>
-<div class="table-responsive">
-<table class="table table-sm table-striped align-middle">
-    <thead><tr>
-        <th>Fecha y hora</th>
-        <th>Media (%)</th>
-        <th>Min (%)</th>
-        <th>Max (%)</th>
-        <th>Temp. media (°C)</th>
-        <th>Observaciones</th>
-        {% if user.is_authenticated %}<th>Acción</th>{% endif %}
-    </tr></thead>
-    <tbody>
-        {% for l in lecturas %}
-        <tr>
-            <td>{{ l.fecha_hora|date:"d/m/Y H:i" }}</td>
-            <td>{{ l.humedad_media|floatformat:1 }}</td>
-            <td>{{ l.humedad_min|floatformat:1 }}</td>
-            <td>{{ l.humedad_max|floatformat:1 }}</td>
-            <td>{{ l.temp_suelo_media|floatformat:1 }}</td>
-            <td class="small">{{ l.observaciones|truncatewords:8 }}</td>
-            {% if user.is_authenticated %}
-            <td><a class="btn btn-outline-secondary btn-sm" href="{% url 'lectura_observacion' l.pk %}">Anotar</a></td>
-            {% endif %}
-        </tr>
-        {% empty %}
-        <tr><td colspan="7" class="text-muted">Sin lecturas. Ejecuta <code>python manage.py poblar_bbdd</code>.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
-</div>
+<section class="bloque">
+    <div class="bloque__cabeza"><h2>Del análisis</h2><p>Pulsa una gráfica para ampliarla</p></div>
+    {% include "enviropro/_galeria.html" %}
+</section>
+
+<section class="bloque">
+    <div class="bloque__cabeza">
+        <h2>Lecturas</h2>
+        {% if user.is_authenticated %}<p>Usa «Anotar» para dejar contexto sobre una lectura.</p>{% else %}<p><a href="{% url 'login' %}?next={{ request.path }}">Entra</a> para anotar lecturas.</p>{% endif %}
+    </div>
+    <div class="tabla-marco">
+        <table class="tabla">
+            <thead><tr>
+                <th>Fecha</th>
+                <th>Media</th>
+                <th class="derecha">Mínima</th>
+                <th class="derecha">Máxima</th>
+                <th class="derecha">Temperatura</th>
+                <th>Observaciones</th>
+                {% if user.is_authenticated %}<th><span class="oculto">Acción</span></th>{% endif %}
+            </tr></thead>
+            <tbody>
+            {% for l in lecturas %}
+                <tr>
+                    <td class="fecha">{{ l.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td><span class="barrita"><i style="--v: {{ l.humedad_media|stringformat:'.1f' }}"></i>{{ l.humedad_media|floatformat:1 }} %</span></td>
+                    <td class="derecha">{{ l.humedad_min|floatformat:1 }} %</td>
+                    <td class="derecha">{{ l.humedad_max|floatformat:1 }} %</td>
+                    <td class="derecha">{{ l.temp_suelo_media|floatformat:1 }} °C</td>
+                    <td class="texto-suave">{{ l.observaciones|truncatewords:8 }}</td>
+                    {% if user.is_authenticated %}
+                    <td class="derecha"><a class="boton boton--borde boton--chico" href="{% url 'lectura_observacion' l.pk %}">Anotar</a></td>
+                    {% endif %}
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="vacia">Sin lecturas todavía. Ejecuta <code>python manage.py poblar_bbdd</code>.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

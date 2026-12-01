@@ -1,45 +1,60 @@
 {% extends "base.html" %}
-{% block title %}Alerta #{{ alerta.pk }} — AgroDataLab{% endblock %}
+{% load agro %}
+{% block title %}{{ alerta.tipo|legible }} — Alerta #{{ alerta.pk }}{% endblock %}
 {% block contenido %}
-<a href="{% url 'alertas_listado' %}" class="btn btn-sm btn-link">← Volver al listado</a>
-
-<h1 class="h3 mt-2">Alerta #{{ alerta.pk }}: {{ alerta.tipo }}</h1>
-
-<div class="card my-3">
-    <div class="card-body">
-        <p><strong>Fecha y hora:</strong> {{ alerta.fecha_hora|date:"d/m/Y H:i" }}</p>
-        <p><strong>Nivel:</strong>
-          {% if alerta.nivel == "critico" %}<span class="badge bg-danger">{{ alerta.get_nivel_display }}</span>
-          {% elif alerta.nivel == "aviso" %}<span class="badge bg-warning text-dark">{{ alerta.get_nivel_display }}</span>
-          {% else %}<span class="badge bg-info text-dark">{{ alerta.get_nivel_display }}</span>{% endif %}
-        </p>
-        <p><strong>Variable afectada:</strong> <code>{{ alerta.variable }}</code></p>
-        <p><strong>Descripción:</strong></p>
-        <blockquote class="border-start ps-2">{{ alerta.descripcion }}</blockquote>
-        {% if alerta.recomendacion %}
-        <p><strong>Recomendación asociada:</strong></p>
-        <blockquote class="border-start ps-2 text-success">{{ alerta.recomendacion }}</blockquote>
-        {% endif %}
-        <p><strong>Estado:</strong>
-            {% if alerta.revisada %}<span class="badge bg-success">Revisada</span>
-            {% else %}<span class="badge bg-secondary">Pendiente</span>{% endif %}
-        </p>
-        {% if user.is_authenticated %}
-        <form method="post" action="{% url 'alerta_revisar' alerta.pk %}">{% csrf_token %}
-            <button class="btn btn-sm btn-outline-success">
-                {% if alerta.revisada %}Marcar como pendiente{% else %}Marcar como revisada{% endif %}
-            </button>
-        </form>
+<header class="cabeza-pagina">
+    <nav class="miga" aria-label="Ruta"><a href="{% url 'alertas_listado' %}">Alertas</a> / #{{ alerta.pk }}</nav>
+    <h1>{{ alerta.tipo|legible }}</h1>
+    <div class="acciones">
+        <span class="nivel nivel--{{ alerta.nivel }}">{{ alerta.get_nivel_display }}</span>
+        {% if alerta.revisada %}
+        <span class="estado estado--hecho"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Revisada</span>
+        {% else %}
+        <span class="estado estado--pendiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.2l2 1.3"/></svg>Sin revisar</span>
         {% endif %}
     </div>
-</div>
+</header>
 
-{% if alerta.recomendaciones.all %}
-<h4>Recomendaciones manuales vinculadas</h4>
-<ul>
-    {% for r in alerta.recomendaciones.all %}
-    <li><a href="{% url 'recomendacion_detalle' r.pk %}">{{ r.titulo }}</a> — {{ r.get_estado_display }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
+<div class="ficha">
+    <div>
+        <div class="apartado">
+            <h2>Qué se ha detectado</h2>
+            <blockquote class="cita"><p>{{ alerta.descripcion }}</p></blockquote>
+        </div>
+        {% if alerta.recomendacion %}
+        <div class="apartado">
+            <h2>Qué conviene revisar</h2>
+            <blockquote class="cita cita--riego"><p>{{ alerta.recomendacion }}</p></blockquote>
+        </div>
+        {% endif %}
+        {% if alerta.recomendaciones.all %}
+        <div class="apartado">
+            <h2>Recomendaciones del equipo</h2>
+            <ul class="lista-limpia">
+                {% for r in alerta.recomendaciones.all %}
+                <li><a href="{% url 'recomendacion_detalle' r.pk %}">{{ r.titulo }}</a> <span class="texto-suave texto-pequeno">{{ r.get_estado_display }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <aside class="panel">
+        <dl class="ficha__datos">
+            <dt>Fecha</dt><dd>{{ alerta.fecha_hora|date:"j \d\e F \d\e Y, H:i" }}</dd>
+            <dt>Variable</dt><dd><code>{{ alerta.variable }}</code></dd>
+            <dt>Nivel</dt><dd>{{ alerta.get_nivel_display }}</dd>
+            <dt>Estado</dt><dd>{% if alerta.revisada %}Revisada{% else %}Sin revisar{% endif %}</dd>
+        </dl>
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'alerta_revisar' alerta.pk %}" style="margin-top: var(--e-5)">{% csrf_token %}
+            <button class="boton {% if alerta.revisada %}boton--borde{% else %}boton--riego{% endif %}" style="width: 100%">
+                {% if alerta.revisada %}Marcar como sin revisar{% else %}Marcar como revisada{% endif %}
+            </button>
+        </form>
+        {% else %}
+        <p class="texto-suave texto-pequeno" style="margin-top: var(--e-5)"><a href="{% url 'login' %}?next={{ request.path }}">Entra</a> para marcar esta alerta como revisada.</p>
+        {% endif %}
+    </aside>
+</div>
 {% endblock %}

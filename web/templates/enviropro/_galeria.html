@@ -1,0 +1,21 @@
+{% if graficas %}
+<div class="galeria">
+    {% for g in graficas %}
+    <button type="button" class="figura" data-ampliar data-titulo="{{ g.titulo }}">
+        <img src="{% url 'grafica' g.archivo %}" alt="{{ g.titulo }}" loading="lazy" width="1100" height="495">
+        <span>{{ g.titulo }}</span>
+    </button>
+    {% endfor %}
+</div>
+<dialog id="visor" class="visor" aria-label="Gráfica ampliada">
+    <figure>
+        <img src="" alt="">
+        <figcaption>
+            <span data-visor-titulo></span>
+            <button type="button" class="boton boton--borde boton--chico" data-visor-cerrar>Cerrar</button>
+        </figcaption>
+    </figure>
+</dialog>
+{% else %}
+<p class="texto-suave">Aún no hay gráficas. Genera las del análisis con <code>python analisis/main.py</code>.</p>
+{% endif %}

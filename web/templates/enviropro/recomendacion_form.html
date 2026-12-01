@@ -1,17 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ accion }} — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">{{ accion }}</h1>
-<form method="post">{% csrf_token %}
-    {% for campo in form %}
-    <div class="mb-3">
-        <label class="form-label">{{ campo.label }}</label>
-        {{ campo }}
-        {% if campo.help_text %}<small class="form-text text-muted">{{ campo.help_text }}</small>{% endif %}
-        {% if campo.errors %}<div class="text-danger small">{{ campo.errors|striptags }}</div>{% endif %}
+<header class="cabeza-pagina">
+    <nav class="miga" aria-label="Ruta"><a href="{% url 'recomendacion_listado' %}">Recomendaciones</a></nav>
+    <h1>{{ accion }}</h1>
+    <p>Escribe en términos de riesgo relativo: qué revisar y por qué, no órdenes de riego.</p>
+</header>
+<form method="post" class="formulario">{% csrf_token %}
+    {% include "_campos.html" %}
+    <div class="acciones">
+        <button type="submit" class="boton">Guardar recomendación</button>
+        <a class="boton boton--texto" href="{% url 'recomendacion_listado' %}">Cancelar</a>
     </div>
-    {% endfor %}
-    <button type="submit" class="btn btn-success">Guardar</button>
-    <a class="btn btn-link" href="{% url 'recomendacion_listado' %}">Cancelar</a>
 </form>
 {% endblock %}

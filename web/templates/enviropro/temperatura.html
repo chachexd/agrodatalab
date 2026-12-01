@@ -1,39 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Temperatura — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Temperatura del suelo</h1>
+<header class="cabeza-pagina">
+    <h1>Temperatura del suelo</h1>
+    <p>Temperatura media de cada lectura y la banda entre la mínima y la máxima registradas.</p>
+</header>
 
-<div class="row g-3 mb-3">
-    {% for g in graficas %}
-    <div class="col-md-4">
-        <img src="/graficas/{{ g }}" class="img-fluid border rounded" alt="{{ g }}">
+<section class="panel grafico" data-grafico data-fuente="serie-temperatura"
+         data-config='{"lineas":[{"clave":"temp_suelo_media","nombre":"Media","color":"#c0612b"}],"banda":["temp_suelo_min","temp_suelo_max"],"unidad":"°C","decimales":1,"descripcion":"Temperatura del suelo en las últimas lecturas"}'>
+    <div class="grafico__cabeza">
+        <div>
+            <h2>Últimas {{ lecturas|length }} lecturas</h2>
+            <p>Pasa el cursor por la gráfica para ver cada fecha.</p>
+        </div>
+        <div class="grafico__lectura" aria-live="polite"></div>
     </div>
-    {% endfor %}
-</div>
+    <div class="grafico__lienzo"></div>
+</section>
+{{ serie|json_script:"serie-temperatura" }}
 
-<h4>Últimas 200 lecturas</h4>
-<div class="table-responsive">
-<table class="table table-sm table-striped align-middle">
-    <thead><tr>
-        <th>Fecha y hora</th>
-        <th>T media (°C)</th>
-        <th>T max (°C)</th>
-        <th>T min (°C)</th>
-        <th>Hum. media (%)</th>
-    </tr></thead>
-    <tbody>
-        {% for l in lecturas %}
-        <tr>
-            <td>{{ l.fecha_hora|date:"d/m/Y H:i" }}</td>
-            <td>{{ l.temp_suelo_media|floatformat:1 }}</td>
-            <td>{{ l.temp_suelo_max|floatformat:1 }}</td>
-            <td>{{ l.temp_suelo_min|floatformat:1 }}</td>
-            <td>{{ l.humedad_media|floatformat:1 }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-muted">Sin lecturas.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
-</div>
+<section class="bloque">
+    <div class="bloque__cabeza"><h2>Del análisis</h2><p>Pulsa una gráfica para ampliarla</p></div>
+    {% include "enviropro/_galeria.html" %}
+</section>
+
+<section class="bloque">
+    <div class="bloque__cabeza"><h2>Lecturas</h2></div>
+    <div class="tabla-marco">
+        <table class="tabla">
+            <thead><tr>
+                <th>Fecha</th>
+                <th class="derecha">Media</th>
+                <th class="derecha">Máxima</th>
+                <th class="derecha">Mínima</th>
+                <th class="derecha">Humedad media</th>
+            </tr></thead>
+            <tbody>
+            {% for l in lecturas %}
+                <tr>
+                    <td class="fecha">{{ l.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td class="derecha"><strong>{{ l.temp_suelo_media|floatformat:1 }} °C</strong></td>
+                    <td class="derecha">{{ l.temp_suelo_max|floatformat:1 }} °C</td>
+                    <td class="derecha">{{ l.temp_suelo_min|floatformat:1 }} °C</td>
+                    <td class="derecha">{{ l.humedad_media|floatformat:1 }} %</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="vacia">Sin lecturas todavía.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

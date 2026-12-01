@@ -1,16 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Observación — lectura {{ lectura.fecha_hora|date:"d/m/Y H:i" }}{% endblock %}
+{% block title %}Anotar lectura del {{ lectura.fecha_hora|date:"d/m/Y" }} — AgroDataLab{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Anotar lectura del {{ lectura.fecha_hora|date:"d/m/Y H:i" }}</h1>
-<p>
-    <strong>Humedad media:</strong> {{ lectura.humedad_media|floatformat:1 }} %
-    | <strong>Temperatura:</strong> {{ lectura.temp_suelo_media|floatformat:1 }} °C
-    | <strong>Batería:</strong> {{ lectura.bateria_v|floatformat:2 }} V
-</p>
-<form method="post">{% csrf_token %}
-    <label class="form-label">Observaciones</label>
-    {{ form.observaciones }}
-    <button class="btn btn-success mt-2">Guardar</button>
-    <a class="btn btn-link" href="{% url 'humedad' %}">Cancelar</a>
+<header class="cabeza-pagina">
+    <nav class="miga" aria-label="Ruta"><a href="{% url 'humedad' %}">Humedad</a> / Anotar</nav>
+    <h1>Lectura del {{ lectura.fecha_hora|date:"j \d\e F \d\e Y, H:i" }}</h1>
+</header>
+<div class="cifras" style="max-width: 40rem; margin-bottom: var(--e-6)">
+    <div class="cifra"><strong>{{ lectura.humedad_media|floatformat:1 }} %</strong><span>Humedad media</span></div>
+    <div class="cifra"><strong>{{ lectura.temp_suelo_media|floatformat:1 }} °C</strong><span>Temperatura</span></div>
+    <div class="cifra"><strong>{{ lectura.bateria_v|floatformat:2 }} V</strong><span>Batería</span></div>
+</div>
+<form method="post" class="formulario">{% csrf_token %}
+    {% include "_campos.html" %}
+    <div class="acciones">
+        <button class="boton" type="submit">Guardar observación</button>
+        <a class="boton boton--texto" href="{% url 'humedad' %}">Cancelar</a>
+    </div>
 </form>
 {% endblock %}

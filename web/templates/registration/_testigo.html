@@ -1,0 +1,8 @@
+<div class="testigo" aria-hidden="true">
+    <div class="testigo__nucleo" {% if hilo_vertical %}style="--hilo-v: {{ hilo_vertical }}"{% endif %}></div>
+    <div class="testigo__texto">
+        <span>{{ serie_inicio|date:"F \d\e Y"|capfirst }}</span>
+        <p>Un testigo de suelo hecho con datos: de arriba abajo, la humedad media medida a lo largo de todo el periodo.</p>
+        <span>{{ serie_fin|date:"F \d\e Y"|capfirst }}</span>
+    </div>
+</div>

@@ -1,55 +1,60 @@
 {% extends "base.html" %}
 {% block title %}Recomendaciones — AgroDataLab{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Recomendaciones</h1>
+<header class="cabeza-pagina cabeza-pagina--fila">
+    <div style="display: grid; gap: var(--e-3)">
+        <h1>Recomendaciones</h1>
+        <p>Lo que el equipo propone revisar en campo, con su prioridad y estado.</p>
+    </div>
     {% if user.is_authenticated %}
-        <a href="{% url 'recomendacion_crear' %}" class="btn btn-success">+ Nueva recomendación</a>
+        <a href="{% url 'recomendacion_crear' %}" class="boton">Nueva recomendación</a>
     {% else %}
-        <a href="{% url 'login' %}?next={% url 'recomendacion_crear' %}" class="btn btn-outline-success">Inicia sesión para crear</a>
+        <a href="{% url 'login' %}?next={% url 'recomendacion_crear' %}" class="boton boton--borde">Entra para crear una</a>
     {% endif %}
-</div>
+</header>
 
-<form method="get" class="mb-3">
-    <div class="row g-2">
-        <div class="col-md-4">
-            <select name="estado" class="form-select">
-                <option value="">— Todos los estados —</option>
-                <option value="pendiente" {% if filtro_estado == "pendiente" %}selected{% endif %}>Pendientes</option>
-                <option value="revisada" {% if filtro_estado == "revisada" %}selected{% endif %}>Revisadas</option>
-                <option value="descartada" {% if filtro_estado == "descartada" %}selected{% endif %}>Descartadas</option>
-            </select>
-        </div>
-        <div class="col-md-2"><button class="btn btn-outline-success">Filtrar</button></div>
+<form method="get" class="filtros">
+    <label>Estado
+        <select name="estado">
+            <option value="">Todos los estados</option>
+            <option value="pendiente" {% if filtro_estado == "pendiente" %}selected{% endif %}>Pendientes</option>
+            <option value="revisada" {% if filtro_estado == "revisada" %}selected{% endif %}>Revisadas</option>
+            <option value="descartada" {% if filtro_estado == "descartada" %}selected{% endif %}>Descartadas</option>
+        </select>
+    </label>
+    <div class="acciones">
+        <button class="boton" type="submit">Filtrar</button>
+        {% if filtro_estado %}<a class="boton boton--texto" href="{% url 'recomendacion_listado' %}">Quitar filtro</a>{% endif %}
     </div>
 </form>
 
-<table class="table table-striped align-middle">
-    <thead><tr>
-        <th>Título</th><th>Estado</th><th>Prioridad</th><th>Creada por</th><th>Creada en</th><th></th>
-    </tr></thead>
-    <tbody>
+<div class="tabla-marco tabla-marco--libre">
+    <table class="tabla">
+        <thead><tr>
+            <th>Recomendación</th><th>Prioridad</th><th>Estado</th><th>Autor</th><th>Creada</th>
+            {% if user.is_authenticated %}<th><span class="oculto">Acciones</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
         {% for r in recomendaciones %}
-        <tr>
-            <td><a href="{% url 'recomendacion_detalle' r.pk %}">{{ r.titulo }}</a></td>
-            <td>
-                {% if r.estado == "pendiente" %}<span class="badge bg-secondary">Pendiente</span>
-                {% elif r.estado == "revisada" %}<span class="badge bg-success">Revisada</span>
-                {% else %}<span class="badge bg-dark">Descartada</span>{% endif %}
-            </td>
-            <td>{{ r.get_prioridad_display }}</td>
-            <td>{{ r.creada_por|default:"–" }}</td>
-            <td>{{ r.creada_en|date:"d/m/Y H:i" }}</td>
-            <td>
+            <tr>
+                <td><a href="{% url 'recomendacion_detalle' r.pk %}">{{ r.titulo }}</a></td>
+                <td><span class="prioridad prioridad--{{ r.prioridad }}"><i></i><i></i><i></i> {{ r.get_prioridad_display }}</span></td>
+                <td><span class="estado {% if r.estado == 'revisada' %}estado--hecho{% elif r.estado == 'pendiente' %}estado--pendiente{% else %}estado--descartada{% endif %}">{{ r.get_estado_display }}</span></td>
+                <td class="texto-suave">{{ r.creada_por|default:"Sistema" }}</td>
+                <td class="fecha">{{ r.creada_en|date:"d/m/Y" }}</td>
                 {% if user.is_authenticated %}
-                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'recomendacion_editar' r.pk %}">Editar</a>
-                    <a class="btn btn-sm btn-outline-danger" href="{% url 'recomendacion_eliminar' r.pk %}">Eliminar</a>
+                <td class="derecha" style="white-space: nowrap">
+                    <a class="boton boton--borde boton--chico" href="{% url 'recomendacion_editar' r.pk %}">Editar</a>
+                    <a class="boton boton--texto boton--chico" href="{% url 'recomendacion_eliminar' r.pk %}">Eliminar</a>
+                </td>
                 {% endif %}
-            </td>
-        </tr>
+            </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-muted">Aún no hay recomendaciones.</td></tr>
+            <tr><td colspan="6" class="vacia">
+                {% if filtro_estado %}No hay recomendaciones con este estado.{% else %}Aún no hay recomendaciones. {% if user.is_authenticated %}<a href="{% url 'recomendacion_crear' %}">Escribe la primera</a>.{% endif %}{% endif %}
+            </td></tr>
         {% endfor %}
-    </tbody>
-</table>
+        </tbody>
+    </table>
+</div>
 {% endblock %}
